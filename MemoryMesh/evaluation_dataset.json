@@ -1,0 +1,13 @@
+{
+  "description": "Small deterministic smoke evaluation. Expected conflict means evidence should be held for review, not merely that an update or duplicate occurred.",
+  "cases": [
+    {"scenario": "Version Update", "expected_conflict": false},
+    {"scenario": "Contextual Coexistence", "expected_conflict": false},
+    {"scenario": "Contradictory Information", "expected_conflict": true},
+    {"scenario": "Duplicate Detection", "expected_conflict": false},
+    {"scenario": "Low Confidence", "expected_conflict": true},
+    {"scenario": "Memory Modification", "expected_conflict": false}
+  ],
+  "retrieval": [{"query": "What operating system does Server B use in production?", "contains": "Ubuntu 24.04"}],
+  "historical": [{"entity": "Server A", "attribute": "runtime", "date": "2025-02-01", "expected_value": "Python 3.10"}]
+}
