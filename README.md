@@ -1,58 +1,107 @@
-# MemoryMesh
+# MemoryMesh — Conflict-Aware Long-Term AI Memory
+**Problem ID:** SNH-AI-03 · **Stack:** Python 3.11+, Streamlit, SQLite, SQLAlchemy, Pandas, PyVis, NetworkX, scikit-learn (TF-IDF)
 
-MemoryMesh is a local-first, explainable long-term memory prototype for **SNH-AI-03: Conflict-Aware Long-Term AI Memory**. It stores facts with context, source provenance, confidence, and validity intervals, then records an explicit decision whenever a new fact is submitted. Its decision engine uses deterministic Python rules; optional local TF-IDF supports retrieval ranking. It does not use generative AI or any network service at runtime.
+MemoryMesh is a local-first memory manager that decides what to do with each new piece of information:
+**REPLACE**, **MODIFY**, **COEXIST**, **REJECT**, or **REQUIRE HUMAN REVIEW** — while tracking temporal validity, provenance, confidence, contradictions, context and dependencies.
 
-## Run it
+> **Honesty note.** The decision engine is **deterministic, rule-based Python**. There is **no LLM, no generative AI, no neural embeddings and no API key** anywhere. The only statistical component is **scikit-learn TF-IDF cosine similarity** (lexical overlap), used to rank retrieved memories and as a last-resort reference list. The app makes no network calls at run time.
 
-Requires Python 3.11+ and internet access for the initial dependency install. After dependencies are installed, the app and database work offline.
-
-**macOS:** double-click `RUN_MAC.command` (or run `chmod +x RUN_MAC.command && ./RUN_MAC.command` in Terminal). If macOS blocks the file, right-click it and choose Open.
-
+## 1. Quick start
+**macOS:** double-click `RUN_MAC.command` (first time: right-click → Open; or in Terminal: `chmod +x RUN_MAC.command && ./RUN_MAC.command`).
 **Windows:** double-click `RUN_WINDOWS.bat`.
 
-Both launchers create `.venv`, install `requirements.txt`, initialize `memorymesh.db`, seed sample records into an empty database, and start Streamlit at `http://localhost:8501`. To start manually: `python -m venv .venv`, activate it, `pip install -r requirements.txt`, then `streamlit run app.py`. Run tests with `pytest`.
+The launcher checks for Python ≥ 3.11, creates `.venv`, installs `requirements.txt` (internet needed only for this step), creates the SQLite database, loads sample data **only if the database is empty**, starts Streamlit and opens http://localhost:8501. After installation it works offline.
 
-## What it does
+Manual alternative:
+```bash
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+Run tests: `python -m pytest -q` · Re-run evaluation: `python evaluation.py`
+If macOS blocks the launcher: `xattr -dr com.apple.quarantine .` in the project folder. If Python is missing: install from python.org or `brew install python@3.12`.
 
-- **Memory Explorer:** browse and search facts; filter by entity, context, source, and status; add, version-correct, soft-delete, and inspect records; import JSON arrays with per-record decision results.
-- **Conflict Center:** inspect both claims, source reliability, confidence, explanation, recommended action, and resolution status; approve, reject, or resolve a pending review.
-- **Memory Graph:** PyVis view built from live database memories and stored relationships. Users can add all five supported relationship types with an explanation.
-- **Query Interface:** local, time-aware retrieval with optional as-of date and context filters. It supports current facts, historical timelines, month-based lookups, conflicts, low-confidence evidence, and source/provenance questions, with exact keyword matching and a TF-IDF fallback.
-- **Demonstration Lab:** executes six scenarios through the same decision engine; reset restores the reproducible sample corpus.
-- **Dashboard:** aggregates actual memory, conflict, review, and decision-log records.
+## 2. Architecture
+```
+app.py              Streamlit UI (6 pages)
+memory_engine.py    parser + validation + decision rules + versioning + human review + JSON import
+temporal_engine.py  interval arithmetic, validity-at-date, status roll-forward
+retrieval_engine.py question understanding (entity/attribute/context/time/intent) + TF-IDF ranking
+graph_engine.py     NetworkX model -> PyVis HTML, built live from SQLite
+database.py         SQLAlchemy models, constraints, indexes, auto-init
+seed_data.py        sample dataset (built by running the real engine) + 6 demo scenarios (sandbox DBs)
+evaluation.py       precision/recall/F1 + retrieval accuracy on tests/eval_dataset.json
+tests/              56 pytest tests
+```
+Flow: `text/form/JSON → parse → validate → score confidence → compare with same entity+attribute memories → decide → persist memory, relationships, conflict events, decision logs`.
 
-The dashboard is designed to introduce the project in a short presentation: it explains the five outcomes, shows a January-to-March version change, and links directly to the executable walkthrough. The lab explains each scenario before running it and then shows the engine's actual decisions and stored records.
+## 3. Decision-making methodology (rule-based, explainable)
+Memories are keyed by **entity + attribute + context**. Values are compared after normalisation (case, punctuation, "LTS"/"version" tokens). **Confidence** = source reliability × 0.5 if the wording is hedged ("might", "possibly", "reportedly" …) — or a user-supplied override. Rules, evaluated against each existing memory:
 
-To import, open **Memory Explorer → Import memories from JSON** and upload a JSON array or an object with a `memories` array. Each item requires `entity`, `attribute`, and `value`. Optional fields are `context`, `confidence`, `valid_from`, `valid_until`, and `original_input`. Dates use ISO format. Every imported row goes through the normal decision engine and is linked to an unverified `imported_json` source.
+| Rule | Outcome | Trigger |
+|---|---|---|
+| R0 | REJECT | validation failure (empty field, confidence ∉ [0,1], valid_until < valid_from, over-long value, unparseable text) |
+| R1 | REJECT | same entity/attribute/value/context with overlapping validity (duplicate). Independent source ⇒ SUPPORTS link recorded |
+| R2 | COEXIST | same entity+attribute, **different context** |
+| R3 / R3B | COEXIST | non-overlapping validity periods / older "back-filled" fact (its validity is truncated, stored as history) |
+| R4 | MODIFY | explicit "Correction:" matching exactly one current memory — updated in place, previous version kept |
+| R5A / R5B | REPLACE | update wording (migrated, upgraded, now, promoted …) **or** explicit later valid-from with confidence ≥ existing |
+| R6 | REVIEW_REQUIRED | same context, overlapping validity, different value, **no evidence of an update** (also: much weaker source claiming an update, temporal inconsistency, conflict with a pending memory, ambiguous correction) |
+| R7 | REVIEW_REQUIRED | confidence < 0.50 — never auto-accepted as fact |
+| R8 | ADD | nothing to compare with (a sixth, bookkeeping outcome in addition to the five required) |
 
-## Decision methodology
+Decision confidence = rule certainty × (0.5 + 0.5 × incoming confidence); the constants are in `memory_engine.RULES`. Nothing is random. Every comparison writes a `decision_logs` row (incoming, existing, outcome, rule, reason, confidence, source, timestamp, engine/human).
 
-Entity, attribute, and context are normalized for key matching. Values are normalized to detect exact duplicates only when their validity intervals overlap. Invalid required fields, confidence outside `[0,1]`, and invalid validity intervals are rejected and the attempted input is retained in the decision audit. Same-key facts with non-overlapping contexts or dates coexist. A clear, higher-confidence incoming source (`confidence >= .85` against an existing value below .85), or a verified source, replaces an overlapping record and closes its validity interval. An explicitly marked correction can target a specific active memory even when its attribute or context changes; the prior record is preserved and linked as a version. Partial or backdated interval collisions go to review to avoid creating invalid histories. Otherwise, an overlapping incompatible claim is held for human review and linked by `CONTRADICTS`. Confidence below .5 and tentative wording also trigger review. Each outcome is logged with a reason, evidence references, confidence, source, and timestamp.
+**Human review** (Conflict Center): *Approve incoming* (supersedes the conflicting memory, marks it HUMAN_VERIFIED), *Reject incoming*, or *Keep both*. All resolutions are logged with `decided_by = human`.
 
-These are transparent heuristics, not learned inference. The app does not silently treat user supplied information as independently verified. Review approval retains a claim as active evidence; rejection marks it rejected; resolution supersedes the prior record with the incoming record.
+## 4. Temporal reasoning
+Each memory has `created_at`, `updated_at`, `valid_from`, `valid_until`, `status`. A memory is valid on day *d* when `valid_from ≤ d < valid_until` (open-ended if `valid_until` is empty). REPLACE sets the old memory's `valid_until` to the new fact's `valid_from`, so *Server A / Python 3.10 (Jan)* → *3.12 (Mar)* answers February with 3.10 and April with 3.12. Supports current, historical, date-specific (`2025-02-01`, "March 5"), month-window ("in January") and future-dated queries (status `SCHEDULED` until its date arrives; the old fact stays current until then). Nothing is hard-deleted by the engine; "Delete" in the UI is a soft delete that keeps the row and its history.
+*Month questions without a year* infer the year from the years in which the matching memories have dates (heuristic, shown in the explanation).
 
-## Temporal reasoning and provenance
+## 5. Provenance
+Every memory stores its `source_id` (→ `sources`: name, type `user_input | demonstration | imported_json | system_generated`, description, reliability, verification status), the **original input text**, ingestion timestamp, confidence, and a **verification status** (`VERIFIED`, `UNVERIFIED`, `INFERRED`, `HUMAN_VERIFIED`). Hedged statements are always `UNVERIFIED`; system inferences stay `INFERRED`; only a human approval produces `HUMAN_VERIFIED`.
 
-Memory records keep `created_at`, `updated_at`, `valid_from`, `valid_until`, and status. Historical lookup selects the fact whose validity interval includes the requested date, including superseded facts. Supersession closes the old interval; it does not erase the old record. Each memory points to a source record containing source type, description, and verification status; the original submitted text and confidence are retained on the memory.
+## 6. Database (SQLite via SQLAlchemy; auto-created at `data/memorymesh.db`)
+`memories`, `sources`, `memory_relationships`, `conflict_events`, `decision_logs` (as required) plus `memory_versions` (snapshot of a memory before each MODIFY/edit/delete). Primary and foreign keys (enforced with `PRAGMA foreign_keys=ON`), CHECK constraints (confidence range, status/type vocabularies, `valid_until ≥ valid_from`, non-empty fields, no self-relationships), a UNIQUE constraint on relationships, and indexes on entity+attribute, status, source, context, relationship endpoints, conflict status and decision time.
+Relationship types: `SUPERSEDES, CONTRADICTS, SUPPORTS, DEPENDS_ON, RELATED_TO` (automatic from decisions, or added manually in Memory Explorer).
 
-## Architecture and database
+## 7. Using the app
+1. **Dashboard** – all metrics/charts are SQL aggregates over the live DB.
+2. **Memory Explorer** – browse/filter (entity, context, source, status, valid-on date), inspect provenance, version history and relationships, add (natural-language **or** structured form), edit (previous version preserved), delete with confirmation, import JSON (`sample_import.json`).
+3. **Conflict Center** – existing vs incoming, type, explanation, confidence, recommended action, resolve.
+4. **Memory Graph** – PyVis; violet = entities, blue/amber/grey = memory status, red dashed = CONTRADICTS, grey = SUPERSEDES, violet = DEPENDS_ON, green = SUPPORTS, blue dotted = RELATED_TO. Rebuilt from SQLite on every render.
+5. **Query Interface** – e.g. *What programming language does Server A currently use?* · *What version did Server A use in January?* · *Which memories contradict each other?* · *Show all historical information about Server A* · *Which memories have low confidence?* · *Which facts came from Monitoring Agent?* Shows answer, supporting memories, provenance, confidence, validity and *why* each memory was retrieved. Unknown entities or missing evidence yield "cannot answer reliably".
+6. **Demonstration Lab** – six scenarios, each with **Run** / **Reset**, visible inputs, real engine decisions (PASS/FAIL against the expected outcome), retrieval and database assertions, resulting records, decision log, human-resolution buttons and a graph. Scenarios run in isolated sandbox databases (`data/sandbox_scenario_N.db`). A separate button rebuilds the main demo dataset.
 
-`app.py` provides the Streamlit UI. `memory_engine.py` handles decisions, explicit version corrections, relationship authoring, and human resolution; `temporal_engine.py` performs as-of queries; `retrieval_engine.py` selects current or historical evidence and ranks local matches; `graph_engine.py` reads the persisted graph; `seed_data.py` contains sample and scenario inputs. `database.py` creates the SQLite schema automatically.
+Supported statement shapes (regex grammar): `X uses/runs/migrated to/upgraded to …` · `X has a <attr> of <value>` · `X's <attr> is <value>` · `X <attr words> is <value>` · `<Person> is/was promoted to <role>` · prefixes `Production|Development|Staging …` · `Correction:` · hedges.
 
-SQLite tables: `memories`, `sources`, `memory_relationships`, `conflict_events`, and `decision_logs`, with primary and foreign keys, lookup indexes, and database checks for confidence, validity intervals, statuses, and relationship types. Existing local databases receive a data-preserving additive migration for incoming decision snapshots. Relationships supported and authorable in the UI are `SUPERSEDES`, `CONTRADICTS`, `SUPPORTS`, `DEPENDS_ON`, and `RELATED_TO`. The engine automatically creates supersession and contradiction edges when its rules decide those outcomes; users explicitly create support and dependency edges because those require domain judgment.
+## 8. Sample data
+Built by feeding ~40 statements through the real engine: **12 entities, 36 memories, 8 sources, 21 relationships** (counts are printed by the Demonstration Lab), historical updates (Python, Ubuntu, Java, PostgreSQL, Go, RAM, a promotion), context-dependent facts (production/development/staging), 3 open contradictions/low-confidence items, a future-dated update, corrections, a rejected duplicate with a SUPPORTS link, and confidence from 0.23 to 0.95.
 
-## Demonstrations
+## 9. Testing & evaluation
+`python -m pytest -q` → **56 tests** covering creation, parsing, duplicates, replacement, modification, coexistence, back-fill, contradictions, rejection/invalid input, human review, low confidence, historical/current/future validity, provenance, confidence, relationships, DB constraints, retrieval, refusal to fabricate, graph-from-DB, seed data, the six scenarios and the evaluation harness.
 
-Open **Demonstration Lab**, select a scenario, and click **Run scenario**. It writes scenario inputs to SQLite and displays actual outcomes and resulting records. The six cases cover version replacement and historical dates, contextual coexistence, insufficiently supported contradictions, duplicate rejection, low confidence, and explicit correction. Click **Reset demonstration dataset** to restore sample data. A reset is destructive to local records in this app database.
+`python evaluation.py` runs a small hand-written, reproducible dataset (`tests/eval_dataset.json`: 30 conflict cases, 20 questions). Labels were fixed from domain judgement; 3 conflict cases are intentionally "hard" semantic ones. Results from the shipped run (`evaluation_results.json`):
 
-The seeded corpus contains more than 30 facts across 10+ entities, five source records with varied source types, context-specific facts, historical updates, an unresolved contradiction, and varied confidence. It also seeds 10 `RELATED_TO` edges for production facts, alongside the version `SUPERSEDES` and contradiction relationships. Demo inputs are unverified by default; they are not presented as independently confirmed facts.
+| Metric | Result |
+|---|---|
+| Conflict detection precision | **0.875** (TP 14, FP 2) |
+| Conflict detection recall | **0.933** (FN 1) |
+| Conflict detection F1 | **0.903** |
+| Exact decision accuracy | 0.900 (27/30); **1.000** on the 27 non-hard cases |
+| Retrieval accuracy | **1.000** (20/20) |
+| Historical-query accuracy | **1.000** (7/7) |
 
-## Testing and evaluation
+*Conflict* = the final statement genuinely contradicts/updates an existing memory; the engine "predicts" a conflict when it opens a conflict event against an existing memory. The 3 misses are real limitations: a paraphrased value ("daily" vs "every day") and a unit synonym ("32 GB" vs "32 gigabytes") are flagged as contradictions (false positives), and an entity alias ("Alice" vs "Alice Chen") is not linked (false negative). The dataset is small and written by the developer, so treat the 100 % retrieval numbers as a regression check, not a general benchmark.
 
-Run `pytest`. The tests cover creation and source provenance, duplicate rejection and its audit snapshot, replacement and as-of history, future-effective versions, correction of changed attributes and contexts, partial-interval review and resolution, context coexistence, contradiction and resolution, invalid input, low-confidence review, temporal query intent, all five relationship types, and all six live demonstration scenarios. Run `python evaluate.py` for a small reproducible smoke evaluation using `evaluation_dataset.json`; it creates an isolated temporary SQLite database.
+## 10. Limitations
+- Parsing is a fixed regex grammar over simple English sentences; complex or ambiguous text is rejected with guidance (use the structured form or JSON).
+- No semantic understanding: synonyms, paraphrased values, units and entity aliases are not resolved. TF-IDF is lexical only.
+- Attribute inference uses a small hand-written lexicon (languages, OSes, databases, web servers, roles).
+- Retrieval intents are keyword-driven; unusual phrasing may fall through to "cannot answer reliably". Month questions with no year use a heuristic.
+- Reliability/confidence values are simple, user-configurable numbers, not calibrated probabilities.
+- Single-user local app (SQLite, no authentication or concurrent-edit handling). Deleting is soft.
+- The evaluation set is small and self-authored.
 
-On the included six decision cases, the current deterministic rules score conflict precision **1.00**, recall **1.00**, and F1 **1.00** (2 true positives, 0 false positives, 0 false negatives). Retrieval accuracy is **1.00** across one query, and historical query accuracy is **1.00** across one date-specific query. These are tiny smoke-set results, not broad accuracy claims or held-out benchmark estimates; changing the examples or rules can change them.
-
-## Limitations and next steps
-
-This is a compact hackathon implementation. Entity/attribute extraction is user-entered structured input or imported from JSON; the app does not parse arbitrary natural-language passages into fields. Query intent and month recognition use deterministic rules, and similarity is local TF-IDF rather than semantic understanding. Source reliability uses explicit verification status and fixed confidence thresholds rather than a learned calibration model. Dates should be entered as ISO dates in API usage. The Streamlit workflow is single-user and has no authentication or concurrent-write coordination. Human review actions are logged, but no reviewer identity is collected. Future work could add language-based extraction, source reliability calibration, multi-user audit identity, and benchmarked retrieval.
+## 11. Future improvements
+Entity alias tables and value canonicalisation (units, synonyms); an optional local embedding model for true semantic similarity; user-defined attribute ontologies; calibrated source reliability learned from resolved reviews; multi-user review workflow; scheduled re-validation of aging facts; export/import of the full database.
