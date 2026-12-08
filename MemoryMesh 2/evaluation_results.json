@@ -1,0 +1,514 @@
+{
+ "conflict_detection": {
+  "cases": 30,
+  "tp": 14,
+  "fp": 2,
+  "fn": 1,
+  "tn": 13,
+  "precision": 0.875,
+  "recall": 0.933,
+  "f1": 0.903,
+  "decision_accuracy": 0.9,
+  "decision_accuracy_excluding_hard_cases": 1.0,
+  "rows": [
+   {
+    "id": "c01",
+    "description": "version update",
+    "expected": "REPLACE",
+    "got": "REPLACE",
+    "rule": "R5A_UPDATE_LANGUAGE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c02",
+    "description": "OS upgrade",
+    "expected": "REPLACE",
+    "got": "REPLACE",
+    "rule": "R5A_UPDATE_LANGUAGE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c03",
+    "description": "runtime switch",
+    "expected": "REPLACE",
+    "got": "REPLACE",
+    "rule": "R5A_UPDATE_LANGUAGE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c04",
+    "description": "prod vs dev",
+    "expected": "COEXIST",
+    "got": "COEXIST",
+    "rule": "R2_CONTEXT",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c05",
+    "description": "staging vs prod",
+    "expected": "COEXIST",
+    "got": "COEXIST",
+    "rule": "R2_CONTEXT",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c06",
+    "description": "backup contradiction",
+    "expected": "REVIEW_REQUIRED",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R6_CONTRADICTION",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c07",
+    "description": "version disagreement, no evidence",
+    "expected": "REVIEW_REQUIRED",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R6_CONTRADICTION",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c08",
+    "description": "uses/runs duplicate",
+    "expected": "REJECT",
+    "got": "REJECT",
+    "rule": "R1_DUPLICATE",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c09",
+    "description": "runs/uses duplicate",
+    "expected": "REJECT",
+    "got": "REJECT",
+    "rule": "R1_DUPLICATE",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c10",
+    "description": "LTS suffix duplicate",
+    "expected": "REJECT",
+    "got": "REJECT",
+    "rule": "R1_DUPLICATE",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c11",
+    "description": "hedged claim, nothing to compare",
+    "expected": "REVIEW_REQUIRED",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R7_LOW_CONFIDENCE",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c12",
+    "description": "hedged claim vs verified fact",
+    "expected": "REVIEW_REQUIRED",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R7_LOW_CONFIDENCE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c13",
+    "description": "explicit correction",
+    "expected": "MODIFY",
+    "got": "MODIFY",
+    "rule": "R4_CORRECTION",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c14",
+    "description": "same deadline restated",
+    "expected": "REJECT",
+    "got": "REJECT",
+    "rule": "R1_DUPLICATE",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c15",
+    "description": "promotion",
+    "expected": "REPLACE",
+    "got": "REPLACE",
+    "rule": "R5A_UPDATE_LANGUAGE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c16",
+    "description": "role disagreement",
+    "expected": "REVIEW_REQUIRED",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R6_CONTRADICTION",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c17",
+    "description": "first fact",
+    "expected": "ADD",
+    "got": "ADD",
+    "rule": "R8_NEW",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c18",
+    "description": "different attributes",
+    "expected": "ADD",
+    "got": "ADD",
+    "rule": "R8_NEW",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c19",
+    "description": "different entities",
+    "expected": "ADD",
+    "got": "ADD",
+    "rule": "R8_NEW",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c20",
+    "description": "sequential non-overlapping periods",
+    "expected": "COEXIST",
+    "got": "COEXIST",
+    "rule": "R3_TEMPORAL",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c21",
+    "description": "back-filled history",
+    "expected": "COEXIST",
+    "got": "COEXIST",
+    "rule": "R3B_BACKFILL",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c22",
+    "description": "newer explicit date, same source",
+    "expected": "REPLACE",
+    "got": "REPLACE",
+    "rule": "R5B_NEWER_DATE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c23",
+    "description": "untrusted source claims update",
+    "expected": "REVIEW_REQUIRED",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R7_LOW_CONFIDENCE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c24",
+    "description": "ambiguous correction",
+    "expected": "REVIEW_REQUIRED",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R6E_AMBIGUOUS",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c25",
+    "description": "update wording, same value",
+    "expected": "REJECT",
+    "got": "REJECT",
+    "rule": "R1_DUPLICATE",
+    "conflict_expected": false,
+    "conflict_predicted": false,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c26",
+    "description": "chain of updates",
+    "expected": "REPLACE",
+    "got": "REPLACE",
+    "rule": "R5A_UPDATE_LANGUAGE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c27",
+    "description": "future-dated update",
+    "expected": "REPLACE",
+    "got": "REPLACE",
+    "rule": "R5A_UPDATE_LANGUAGE",
+    "conflict_expected": true,
+    "conflict_predicted": true,
+    "decision_correct": true,
+    "hard": false
+   },
+   {
+    "id": "c28",
+    "description": "HARD: paraphrased value duplicate",
+    "expected": "REJECT",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R6_CONTRADICTION",
+    "conflict_expected": false,
+    "conflict_predicted": true,
+    "decision_correct": false,
+    "hard": true
+   },
+   {
+    "id": "c29",
+    "description": "HARD: entity alias (Alice vs Alice Chen)",
+    "expected": "REPLACE",
+    "got": "ADD",
+    "rule": "R8_NEW",
+    "conflict_expected": true,
+    "conflict_predicted": false,
+    "decision_correct": false,
+    "hard": true
+   },
+   {
+    "id": "c30",
+    "description": "HARD: unit synonym duplicate",
+    "expected": "REJECT",
+    "got": "REVIEW_REQUIRED",
+    "rule": "R6_CONTRADICTION",
+    "conflict_expected": false,
+    "conflict_predicted": true,
+    "decision_correct": false,
+    "hard": true
+   }
+  ]
+ },
+ "retrieval": {
+  "cases": 20,
+  "retrieval_accuracy": 1.0,
+  "historical_cases": 7,
+  "historical_query_accuracy": 1.0,
+  "rows": [
+   {
+    "id": "q01",
+    "category": "current",
+    "question": "What programming language does Server A currently use?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q02",
+    "category": "historical",
+    "question": "What programming language did Server A use in February 2025?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q03",
+    "category": "historical",
+    "question": "What version did Server A use in January?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q04",
+    "category": "historical",
+    "question": "What programming language did Server A use in April 2025?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q05",
+    "category": "historical",
+    "question": "What was Server A's operating system on 2025-03-01?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q06",
+    "category": "current",
+    "question": "What programming language does the production server use?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q07",
+    "category": "current",
+    "question": "What programming language does the development server use?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q08",
+    "category": "current",
+    "question": "What is the backup frequency of the database?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q09",
+    "category": "current",
+    "question": "What is the deadline of Project Alpha?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q10",
+    "category": "current",
+    "question": "What database does Server C use?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q11",
+    "category": "current",
+    "question": "What is Alice Chen's role?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q12",
+    "category": "historical",
+    "question": "What was Alice Chen's role in January 2025?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q13",
+    "category": "contradictions",
+    "question": "Which memories contradict each other?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q14",
+    "category": "low_confidence",
+    "question": "Which memories have low confidence?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q15",
+    "category": "source",
+    "question": "Which facts came from Runbook?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q16",
+    "category": "historical",
+    "question": "Show all historical information about Server A",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   },
+   {
+    "id": "q17",
+    "category": "unanswerable",
+    "question": "What is the CEO's favourite colour?",
+    "correct": true,
+    "answerable_expected": false,
+    "answerable_got": false
+   },
+   {
+    "id": "q18",
+    "category": "unanswerable",
+    "question": "What database does Server Z use?",
+    "correct": true,
+    "answerable_expected": false,
+    "answerable_got": false
+   },
+   {
+    "id": "q19",
+    "category": "unanswerable",
+    "question": "What programming language did Server A use in January 2019?",
+    "correct": true,
+    "answerable_expected": false,
+    "answerable_got": false
+   },
+   {
+    "id": "q20",
+    "category": "historical",
+    "question": "What was the deadline of Project Alpha in November 2025?",
+    "correct": true,
+    "answerable_expected": true,
+    "answerable_got": true
+   }
+  ]
+ }
+}

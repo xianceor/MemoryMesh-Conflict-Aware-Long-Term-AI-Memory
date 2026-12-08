@@ -1,0 +1,7 @@
+[
+  {"text": "Server D uses Python 3.12.", "valid_from": "2025-06-01"},
+  {"entity": "Server D", "attribute": "operating_system", "value": "Ubuntu 24.04", "context": "production", "confidence": 0.95, "valid_from": "2025-06-01"},
+  {"entity": "Server D", "attribute": "operating_system", "value": "Ubuntu 22.04", "context": "development", "valid_from": "2025-06-01"},
+  {"text": "Server D runs Ubuntu 24.04.", "context": "production"},
+  {"entity": "", "attribute": "port", "value": "8080"}
+]
