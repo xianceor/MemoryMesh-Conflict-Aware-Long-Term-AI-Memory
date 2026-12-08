@@ -1,7 +1,0 @@
-streamlit>=1.50,<2
-SQLAlchemy>=2.0,<3
-pandas>=2.2,<3
-pyvis>=0.3.2,<1
-networkx>=3.3,<4
-scikit-learn>=1.5,<2
-pytest>=8,<9
